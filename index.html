@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline School</title>
+  <script src="/socket.io/socket.io.js"></script>
+    <style>
+    :root {
+      --bg: #ffffff;
+      --text: #000000;
+      --chat-bg: #f5f5f5;
+
+      --card-bg: #fafafa;
+      --card-border: #cccccc;
+      --table-header-bg: #f0f0f0;
+      --chip-bg: #eeeeee;
+      --chip-border: #888888;
+    }
+
+    .dark {
+      --bg: #1a1a1a;
+      --text: #ffffff;
+      --chat-bg: #2d2d2d;
+
+      --card-bg: #252525;
+      --card-border: #444444;
+      --table-header-bg: #333333;
+      --chip-bg: #333333;
+      --chip-border: #aaaaaa;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+      margin: 0;
+    }
+
+    .hidden { display: none; }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover { background: #0056b3; }
+
+    input, select, textarea {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    h1, h2, h3 { margin: 10px 0; }
+
+    table {
+      width: calc(100% - 20px);
+      border-collapse: collapse;
+      margin: 10px;
+    }
+    th, td {
+      border: 1px solid var(--card-border);
+      padding: 8px;
+      text-align: left;
+    }
+    th { background: var(--table-header-bg); }
+
+    .assignment {
+      border: 1px solid var(--card-border);
+      margin: 10px;
+      padding: 15px;
+      border-radius: 5px;
+      background: var(--card-bg);
+    }
+
+    .theme-btn {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      z-index: 1001;
+    }
+
+    .lang-switcher {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1001;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 3px 8px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      border: 1px solid var(--card-border);
+    }
+    .lang-btn {
+      background: transparent;
+      color: var(--text);
+      padding: 4px 8px;
+      margin: 0;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 12px;
+    }
+    .lang-btn.active {
+      border-color: #007bff;
+      background: #e0f0ff;
+    }
+
+    .chat {
+      position: fixed;
+      right: 0;
+      top: 0;
+      width: 300px;
+      height: 100vh;
+      background: var(--chat-bg);
+      overflow-y: auto;
+      border-left: 1px solid var(--card-border);
+      box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+      transition: transform 0.25s ease-in-out;
+      transform: translateX(100%);
+      z-index: 900;
+      color: var(--text);
+    }
+.chat.open {
+  transform: translateX(0);
+}
+    .message { padding: 10px; border-bottom: 1px solid var(--card-border); }
+    .message b { color: #007bff; }
+
+    .chat-toggle-btn {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      z-index: 950;
+      background: #28a745;
+    }
+    .chat-toggle-btn.open {
+      background: #dc3545;
+    }
+
+    .page-chip {
+      padding: 5px 10px;
+      margin: 2px;
+      border-radius: 15px;
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      cursor: pointer;
+      color: var(--text);
+    }
+    .page-chip.active {
+      background: #007bff;
+      color: white;
+    }
+
+    .question-item {
+      border: 1px solid var(--card-border);
+      padding: 10px;
+      margin: 8px 10px;
+      border-radius: 5px;
+      background: var(--card-bg);
+    }
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .row { display: flex; gap: 10px; margin-top: 6px; }
+    .col { flex: 1; }
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 3px 0;
+    }
+    .small { font-size: 12px; color: #aaa; }
+
+    #student-test-container {
+      margin: 10px;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+    }
+
+    details {
+      background: var(--card-bg);
+      margin: 5px 10px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--card-border);
+    }
+    details summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .auth-mode-switch {
+      margin-top: 10px;
+    }
+
+    .media-drop {
+      border: 2px dashed #aaa;
+      border-radius: 6px;
+      padding: 8px;
+      margin: 5px 0;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      background: var(--card-bg);
+    }
+    .media-drop.dragover {
+      border-color: #007bff;
+      background: #eef5ff;
+      color: #000;
+    }
+    .media-preview {
+      margin-top: 6px;
+    }
+    .media-preview img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- Переключатель языка -->
+  <div class="lang-switcher">
+    <span id="ui-lang-label">Язык:</span>
+    <button class="lang-btn active" id="lang-ru">RU</button>
+    <button class="lang-btn" id="lang-en">EN</button>
+  </div>
+
+  <button class="theme-btn" id="theme-toggle">🌙 Тема</button>
+  <button class="chat-toggle-btn" id="chat-toggle">Открыть чат</button>
+  
+  <!-- Экран выбора: Войти / Зарегистрироваться -->
+  <div id="auth-screen">
+    <h1 id="ui-title">Офлайн-школа</h1>
+
+    <div id="auth-forms">
+      <div class="auth-mode-switch">
+        <button id="btn-switch-to-login">Войти</button>
+        <button id="btn-switch-to-register">Зарегистрироваться</button>
+      </div>
+
+      <div id="login-form">
+        <h2 id="ui-login-title">Вход</h2>
+        <input id="login-username" placeholder="Имя" style="width: 300px;" />
+        <br />
+        <input id="login-password" type="password" placeholder="Пароль" style="width: 300px;" />
+        <br />
+        <button id="btn-login">Войти</button>
+      </div>
+
+      <div id="register-form" class="hidden">
+        <h2 id="ui-register-title">Регистрация</h2>
+        <p class="small" id="ui-register-role-text">
+          Выберите тип: студент или преподаватель. Затем придумайте уникальный пароль.
+        </p>
+        <select id="register-role" style="width: 300px;">
+          <option value="student">Студент</option>
+          <option value="teacher">Преподаватель</option>
+        </select>
+        <br />
+        <input id="register-username" placeholder="Имя" style="width: 300px;" />
+        <br />
+        <input id="register-password" type="password" placeholder="Придумайте пароль" style="width: 300px;" />
+        <br />
+        <button id="btn-register">Зарегистрироваться</button>
+        <p class="small" id="ui-register-hint">
+          Пароль должен быть уникальным. Если такой уже занят, система сообщит.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="teacher-screen" class="hidden">
+    <h1 id="ui-teacher-title">👨‍🏫 Кабинет преподавателя</h1>
+    <button onclick="logout()" id="btn-logout-teacher">Выйти</button>
+
+    <h2 id="ui-assignment-constructor">Конструктор задания</h2>
+    <label id="ui-assignment-name-label">Название задания</label><br />
+    <input id="assignmentTitle" placeholder="Название задания" style="width: 300px;" />
+    <br />
+
+    <label id="ui-assignment-type-label">Тип задания</label><br />
+    <select id="assignmentType" style="width: 300px;">
+      <option value="test">Тест</option>
+      <option value="practical">Практическая</option>
+      <option value="control">Контрольная</option>
+    </select>
+    <br />
+
+    <h3 id="ui-pages-title">Страницы задания</h3>
+    <div id="pagesList" style="margin-bottom: 10px;"></div>
+    <button id="addPageBtn" class="btn">+ Добавить страницу</button>
+
+    <h3 id="ui-current-page-editor">Редактор текущей страницы</h3>
+    <div id="currentPageEditor"></div>
+
+    <br />
+    <button id="saveAssignmentBtn" class="btn">💾 Сохранить задание</button>
+    <button onclick="loadAssignments()" class="btn" id="btn-refresh-assignments">Обновить список</button>
+
+    <h3 id="ui-filter-assignments-title">Фильтр заданий</h3>
+    <label id="ui-filter-type-label">Тип:</label>
+    <select id="assignmentTypeFilter">
+      <option value="">Все</option>
+      <option value="test">Тест</option>
+      <option value="practical">Практические</option>
+      <option value="control">Контрольные</option>
+    </select>
+
+    <h3 id="ui-my-assignments-title">📋 Мои задания (<span id="assignment-count">0</span>)</h3>
+    <div id="assignments-list"></div>
+    
+    <h3 id="ui-results-title">📊 Результаты по заданиям</h3>
+    <label id="ui-results-filter-assignment">Фильтр по заданию:</label>
+    <select id="resultsAssignmentFilter"></select>
+    <br />
+    <label id="ui-results-filter-type">Тип задания:</label>
+    <select id="resultsTypeFilter">
+      <option value="">Все</option>
+      <option value="test">Тест</option>
+      <option value="practical">Практические</option>
+      <option value="control">Контрольные</option>
+    </select>
+    <div id="resultsContainer"></div>
+
+    <h3 id="ui-students-summary-title">👥 Студенты и оценки (сводный список)</h3>
+    <div id="students-table"></div>
+  </div>
+
+  <div id="student-screen" class="hidden">
+    <h1 id="ui-student-title">👨‍🎓 Кабинет студента</h1>
+    <button onclick="logout()" id="btn-logout-student">Выйти</button>
+
+    <h2 id="ui-all-assignments-title">Все задания</h2>
+    <label id="ui-filter-type-label-student">Тип:</label>
+    <select id="assignmentTypeFilterStudent">
+      <option value="">Все</option>
+      <option value="test">Тест</option>
+      <option value="practical">Практические</option>
+      <option value="control">Контрольные</option>
+    </select>
+    <button onclick="loadAssignments()" id="btn-refresh-assignments-student">Обновить задания</button>
+    <div id="student-assignments"></div>
+
+    <h2 id="ui-my-results-title">Мои результаты</h2>
+    <div id="student-results"></div>
+
+    <h2 id="ui-passing-assignment-title">Прохождение задания</h2>
+    <div id="student-test-container"></div>
+  </div>
+
+  <div class="chat" id="chat">
+    <h3 style="padding: 10px;" id="ui-chat-title">💬 Общий чат</h3>
+    <div id="chat-messages"></div>
+    <input id="chat-input" placeholder="Напиши сообщение..." style="width: 270px;" />
+    <br />
+    <button onclick="sendChat()" style="width: 290px;" id="btn-chat-send">Отправить</button>
+  </div>
+
+  <script>
+    // --------- i18n ---------
+    const i18n = {
+      ru: {
+        title: 'Офлайн-школа',
+        langLabel: 'Язык:',
+        loginTitle: 'Вход',
+        registerTitle: 'Регистрация',
+        loginBtn: 'Войти',
+        registerBtn: 'Зарегистрироваться',
+        switchToLogin: 'Войти',
+        switchToRegister: 'Зарегистрироваться',
+        registerRoleText: 'Выберите тип: студент или преподаватель. Затем придумайте уникальный пароль.',
+        registerHint: 'Пароль должен быть уникальным. Если такой уже занят, система сообщит.',
+        usernamePlaceholder: 'Имя',
+        passwordPlaceholder: 'Пароль',
+        passwordCreatePlaceholder: 'Придумайте пароль',
+        teacherTitle: '👨‍🏫 Кабинет преподавателя',
+        studentTitle: '👨‍🎓 Кабинет студента',
+        logout: 'Выйти',
+        assignmentConstructor: 'Конструктор задания',
+        assignmentName: 'Название задания',
+        assignmentType: 'Тип задания',
+        pagesTitle: 'Страницы задания',
+        currentPageEditor: 'Редактор текущей страницы',
+        saveAssignment: '💾 Сохранить задание',
+        refreshList: 'Обновить список',
+        filterAssignmentsTitle: 'Фильтр заданий',
+        filterType: 'Тип:',
+        allAssignmentsStudent: 'Все задания',
+        myResults: 'Мои результаты',
+        passingAssignment: 'Прохождение задания',
+        chatTitle: '💬 Общий чат',
+        chatSend: 'Отправить',
+        chatOpen: 'Открыть чат',
+        chatClose: 'Закрыть чат',
+        noAssignments: 'Заданий пока нет',
+        noStudentAttempts: 'Студенты пока не выполняли задания',
+        noFilteredResults: 'Пока нет выполненных заданий под такой фильтр.',
+        noStudentResults: 'Ты пока не выполнял(а) задания.',
+        studentWord: 'Преподаватель',
+        typeTest: 'Тест',
+        typePractical: 'Практическая',
+        typeControl: 'Контрольная',
+        filterAll: 'Все',
+        btnOpenAssignment: 'Открыть задание',
+        btnDeleteAssignment: 'Удалить задание',
+        btnAddPage: '+ Добавить страницу',
+        btnAddQuestion: '+ Добавить вопрос',
+        btnAddOption: '+ вариант',
+        btnDelete: 'Удалить',
+        pageDefaultTitle: 'Страница',
+        questionText: 'Текст вопроса',
+        questionType: 'Тип вопроса',
+        questionMaxScore: 'Максимальный балл',
+        questionWeight: 'Вес (коэффициент)',
+        optionsLabel: 'Варианты ответов (отметьте правильные):',
+        optionCorrectShort: 'прав.',
+        scaleInfo: 'Шкала 1–5, студент ставит оценку, значение = балл.',
+        openInfo: 'Открытый ответ, автооценка не выставляется, проверка вручную.',
+        assignmentSaved: 'Задание сохранено. Студенты смогут его видеть.',
+        assignmentDeletedConfirm: 'Точно удалить это задание?',
+        assignmentDeleteError: 'Не удалось удалить задание',
+        assignmentSaveError: 'Произошла ошибка при сохранении задания',
+        assignmentNotFound: 'Задание не найдено',
+        mustLoginFirst: 'Сначала войди как студент',
+        assignmentSubmitted: 'Задание сдано! Твои баллы:',
+        noQuestionsPage: 'Добавьте страницу, чтобы редактировать вопросы.',
+        noQuestionsAssignment: 'Для этого задания ещё не добавлены вопросы.',
+        studentNoName: 'Введи своё имя!',
+        studentShortName: 'Имя должно быть не менее 2 букв',
+        passEmpty: 'Введи пароль!',
+        loginFailed: 'Неверное имя или пароль.',
+        registerPassExists: 'Такой пароль уже используется. Придумай другой.',
+        registerSuccess: 'Регистрация прошла, теперь войди.',
+        resultsTableDate: 'Дата',
+        resultsTableAssignment: 'Задание',
+        resultsTableType: 'Тип',
+        resultsTableStudent: 'Студент',
+        resultsTableScore: 'Автооценка / баллы',
+        resultsTableTime: 'Время',
+        studentsTableStudent: 'Студент',
+        studentsTableTotalScore: 'Общие баллы',
+        studentsTableAttempts: 'Попытки',
+        studentsTableTime: 'Время (мин)',
+        studentsTableAssignments: 'Задания',
+        myResultsTableScore: 'Баллы',
+        myResultsTableTitle: 'Задание',
+        myResultsTableDate: 'Дата',
+        myResultsTableType: 'Тип',
+        testTypeLabel: 'Тест',
+        practicalTypeLabel: 'Практическая',
+        controlTypeLabel: 'Контрольная',
+        qTypeSingle: 'один ответ',
+        qTypeMulti: 'несколько ответов',
+        qTypeScale: 'шкала',
+        qTypeOpen: 'открытый',
+        btnSubmitAssignment: 'Сдать задание',
+        answersDetailsSummary: 'Показать ответы студента',
+        timeShort: 'Время',
+        timeUnits: {d:'д',h:'ч',m:'м',s:'с'},
+        studentsSummaryTitle: '👥 Студенты и оценки (сводный список)',
+        resultsTitle: '📊 Результаты по заданиям'
+      },
+      en: {
+        title: 'Offline School',
+        langLabel: 'Language:',
+        loginTitle: 'Login',
+        registerTitle: 'Sign up',
+        loginBtn: 'Login',
+        registerBtn: 'Sign up',
+        switchToLogin: 'Login',
+        switchToRegister: 'Sign up',
+        registerRoleText: 'Choose: student or teacher. Then create a unique password.',
+        registerHint: 'Password must be unique. If it is already taken, system will warn you.',
+        usernamePlaceholder: 'Name',
+        passwordPlaceholder: 'Password',
+        passwordCreatePlaceholder: 'Create password',
+        teacherTitle: '👨‍🏫 Teacher\'s room',
+        studentTitle: '👨‍🎓 Student\'s room',
+        logout: 'Log out',
+        assignmentConstructor: 'Assignment builder',
+        assignmentName: 'Assignment title',
+        assignmentType: 'Assignment type',
+        pagesTitle: 'Assignment pages',
+        currentPageEditor: 'Current page editor',
+        saveAssignment: '💾 Save assignment',
+        refreshList: 'Refresh list',
+        filterAssignmentsTitle: 'Assignments filter',
+        filterType: 'Type:',
+        allAssignmentsStudent: 'All assignments',
+        myResults: 'My results',
+        passingAssignment: 'Taking assignment',
+        chatTitle: '💬 General chat',
+        chatSend: 'Send',
+        chatOpen: 'Open chat',
+        chatClose: 'Close chat',
+        noAssignments: 'No assignments yet',
+        noStudentAttempts: 'No students have completed assignments yet',
+        noFilteredResults: 'No completed assignments for this filter yet.',
+        noStudentResults: 'You have not completed any assignments yet.',
+        studentWord: 'Teacher',
+        typeTest: 'Test',
+        typePractical: 'Practical',
+        typeControl: 'Control work',
+        filterAll: 'All',
+        btnOpenAssignment: 'Open assignment',
+        btnDeleteAssignment: 'Delete assignment',
+        btnAddPage: '+ Add page',
+        btnAddQuestion: '+ Add question',
+        btnAddOption: '+ option',
+        btnDelete: 'Delete',
+        pageDefaultTitle: 'Page',
+        questionText: 'Question text',
+        questionType: 'Question type',
+        questionMaxScore: 'Max score',
+        questionWeight: 'Weight (coefficient)',
+        optionsLabel: 'Answer options (mark correct ones):',
+        optionCorrectShort: 'corr.',
+        scaleInfo: 'Scale 1–5, value = score.',
+        openInfo: 'Open answer, manual check.',
+        assignmentSaved: 'Assignment saved. Students can see it.',
+        assignmentDeletedConfirm: 'Delete this assignment?',
+        assignmentDeleteError: 'Failed to delete assignment',
+        assignmentSaveError: 'Error saving assignment',
+        assignmentNotFound: 'Assignment not found',
+        mustLoginFirst: 'Log in as student first',
+        assignmentSubmitted: 'Assignment submitted! Your score:',
+        noQuestionsPage: 'Add a page to edit questions.',
+        noQuestionsAssignment: 'No questions added for this assignment yet.',
+        studentNoName: 'Enter your name!',
+        studentShortName: 'Name must be at least 2 characters',
+        passEmpty: 'Enter password!',
+        loginFailed: 'Wrong name or password.',
+        registerPassExists: 'This password is already taken. Choose another.',
+        registerSuccess: 'Registration done, now log in.',
+        resultsTableDate: 'Date',
+        resultsTableAssignment: 'Assignment',
+        resultsTableType: 'Type',
+        resultsTableStudent: 'Student',
+        resultsTableScore: 'Auto score / points',
+        resultsTableTime: 'Time',
+        studentsTableStudent: 'Student',
+        studentsTableTotalScore: 'Total points',
+        studentsTableAttempts: 'Attempts',
+        studentsTableTime: 'Time (min)',
+        studentsTableAssignments: 'Assignments',
+        myResultsTableScore: 'Score',
+        myResultsTableTitle: 'Assignment',
+        myResultsTableDate: 'Date',
+        myResultsTableType: 'Type',
+        testTypeLabel: 'Test',
+        practicalTypeLabel: 'Practical',
+        controlTypeLabel: 'Control work',
+        qTypeSingle: 'single answer',
+        qTypeMulti: 'multiple answers',
+        qTypeScale: 'scale',
+        qTypeOpen: 'open',
+        btnSubmitAssignment: 'Submit assignment',
+        answersDetailsSummary: 'Show student answers',
+        timeShort: 'Time',
+        timeUnits: {d:'d',h:'h',m:'m',s:'s'},
+        studentsSummaryTitle: '👥 Students and scores (summary)',
+        resultsTitle: '📊 Assignment results'
+      }
+    };
+
+    let currentLang = 'ru';
+    let currentUser = null;
+    let assignments = [];
+    let allSubmissions = [];
+    let currentAssignment = null;
+    let currentPageId = null;
+    let attemptStartTime = null;
+
+    function applyLang() {
+      const t = i18n[currentLang];
+
+      document.getElementById('ui-title').textContent = t.title;
+      document.getElementById('ui-lang-label').textContent = t.langLabel;
+
+      document.getElementById('ui-login-title').textContent = t.loginTitle;
+      document.getElementById('ui-register-title').textContent = t.registerTitle;
+      document.getElementById('btn-login').textContent = t.loginBtn;
+      document.getElementById('btn-register').textContent = t.registerBtn;
+      document.getElementById('btn-switch-to-login').textContent = t.switchToLogin;
+      document.getElementById('btn-switch-to-register').textContent = t.switchToRegister;
+      document.getElementById('ui-register-role-text').textContent = t.registerRoleText;
+      document.getElementById('ui-register-hint').textContent = t.registerHint;
+
+      document.getElementById('login-username').placeholder = t.usernamePlaceholder;
+      document.getElementById('login-password').placeholder = t.passwordPlaceholder;
+      document.getElementById('register-username').placeholder = t.usernamePlaceholder;
+      document.getElementById('register-password').placeholder = t.passwordCreatePlaceholder;
+
+      document.getElementById('ui-teacher-title').textContent = t.teacherTitle;
+      document.getElementById('ui-student-title').textContent = t.studentTitle;
+      document.getElementById('btn-logout-teacher').textContent = t.logout;
+      document.getElementById('btn-logout-student').textContent = t.logout;
+
+      document.getElementById('ui-assignment-constructor').textContent = t.assignmentConstructor;
+      document.getElementById('ui-assignment-name-label').textContent = t.assignmentName;
+      document.getElementById('assignmentTitle').placeholder = t.assignmentName;
+      document.getElementById('ui-assignment-type-label').textContent = t.assignmentType;
+      document.getElementById('ui-pages-title').textContent = t.pagesTitle;
+      document.getElementById('ui-current-page-editor').textContent = t.currentPageEditor;
+      document.getElementById('saveAssignmentBtn').textContent = t.saveAssignment;
+      document.getElementById('btn-refresh-assignments').textContent = t.refreshList;
+      document.getElementById('ui-filter-assignments-title').textContent = t.filterAssignmentsTitle;
+      document.getElementById('ui-filter-type-label').textContent = t.filterType;
+
+      document.getElementById('ui-all-assignments-title').textContent = t.allAssignmentsStudent;
+      document.getElementById('ui-filter-type-label-student').textContent = t.filterType;
+      document.getElementById('btn-refresh-assignments-student').textContent = t.refreshList;
+      document.getElementById('ui-my-results-title').textContent = t.myResults;
+      document.getElementById('ui-passing-assignment-title').textContent = t.passingAssignment;
+
+      document.getElementById('ui-chat-title').textContent = t.chatTitle;
+      document.getElementById('btn-chat-send').textContent = t.chatSend;
+
+      document.getElementById('ui-results-title').textContent = t.resultsTitle;
+      document.getElementById('ui-results-filter-assignment').textContent = t.filterAssignmentsTitle;
+      document.getElementById('ui-results-filter-type').textContent = t.filterType;
+      document.getElementById('ui-students-summary-title').textContent = t.studentsSummaryTitle;
+
+      renderAssignments();
+      renderStudentResults();
+      initResultsView();
+      renderPagesList();
+      renderCurrentPageEditor();
+
+      const chatToggleBtn = document.getElementById('chat-toggle');
+      const isOpen = chatEl.classList.contains('open');
+      chatToggleBtn.textContent = isOpen ? t.chatClose : t.chatOpen;
+    }
+
+    document.getElementById('lang-ru').onclick = () => {
+      currentLang = 'ru';
+      document.getElementById('lang-ru').classList.add('active');
+      document.getElementById('lang-en').classList.remove('active');
+      applyLang();
+    };
+    document.getElementById('lang-en').onclick = () => {
+      currentLang = 'en';
+      document.getElementById('lang-en').classList.add('active');
+      document.getElementById('lang-ru').classList.remove('active');
+      applyLang();
+    };
+
+    function typeLabel(type) {
+      const t = i18n[currentLang];
+      if (type === 'test') return t.typeTest;
+      if (type === 'practical') return t.typePractical;
+      if (type === 'control') return t.typeControl;
+      return '';
+    }
+
+    function formatDuration(seconds) {
+      const t = i18n[currentLang];
+      let s = Math.floor(seconds);
+      if (s < 0) s = 0;
+      const d = Math.floor(s / 86400); s -= d * 86400;
+      const h = Math.floor(s / 3600); s -= h * 3600;
+      const m = Math.floor(s / 60); s -= m * 60;
+      const parts = [];
+      if (d) parts.push(d + t.timeUnits.d);
+      if (h) parts.push(h + t.timeUnits.h);
+      if (m) parts.push(m + t.timeUnits.m);
+      parts.push(s + t.timeUnits.s);
+      return parts.join(' ');
+    }
+
+    const socket = io();
+
+    socket.on('connect', () => {
+      if (currentUser && currentUser.username) {
+        fetch('/api/connection-log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: currentUser.username,
+            event: 'connect',
+            timestamp: new Date().toISOString()
+          })
+        }).catch(() => {});
+      }
+    });
+
+    socket.on('disconnect', () => {
+      if (currentUser && currentUser.username) {
+        fetch('/api/connection-log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: currentUser.username,
+            event: 'disconnect',
+            timestamp: new Date().toISOString()
+          })
+        }).catch(() => {});
+      }
+    });
+
+    document.getElementById('theme-toggle').onclick = () => {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      document.getElementById('theme-toggle').textContent = isDark ? '☀️ Тема' : '🌙 Тема';
+    };
+
+    const chatEl = document.getElementById('chat');
+    const chatToggleBtn = document.getElementById('chat-toggle');
+    chatToggleBtn.onclick = () => {
+      const t = i18n[currentLang];
+      const isOpen = chatEl.classList.toggle('open');
+      chatToggleBtn.textContent = isOpen ? t.chatClose : t.chatOpen;
+      chatToggleBtn.classList.toggle('open', isOpen);
+    };
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('teacher-screen').classList.add('hidden');
+      document.getElementById('student-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-switch-to-login').onclick = () => {
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('register-form').classList.add('hidden');
+    };
+    document.getElementById('btn-switch-to-register').onclick = () => {
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('register-form').classList.remove('hidden');
+    };
+
+    document.getElementById('btn-register').onclick = async () => {
+      const t = i18n[currentLang];
+      const role = document.getElementById('register-role').value;
+      const username = document.getElementById('register-username').value.trim();
+      const password = document.getElementById('register-password').value.trim();
+
+      if (!username) { alert(t.studentNoName); return; }
+      if (username.length < 2) { alert(t.studentShortName); return; }
+      if (!password) { alert(t.passEmpty); return; }
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role, username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (data.error === 'PASSWORD_EXISTS') {
+            alert(t.registerPassExists);
+          } else {
+            alert(data.message || 'Error');
+          }
+          return;
+        }
+        alert(t.registerSuccess);
+        document.getElementById('login-username').value = username;
+        document.getElementById('login-password').value = '';
+        document.getElementById('btn-switch-to-login').click();
+      } catch (e) {
+        alert('Server error');
+      }
+    };
+
+    document.getElementById('btn-login').onclick = async () => {
+      const t = i18n[currentLang];
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+
+      if (!username) { alert(t.studentNoName); return; }
+      if (!password) { alert(t.passEmpty); return; }
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(t.loginFailed);
+          return;
+        }
+        currentUser = { username: data.username, role: data.role };
+        document.getElementById('auth-screen').classList.add('hidden');
+        if (currentUser.role === 'teacher') {
+          document.getElementById('teacher-screen').classList.remove('hidden');
+          initTeacherConstructor();
+        } else {
+          document.getElementById('student-screen').classList.remove('hidden');
+        }
+        loadAssignments();
+        loadChat();
+      } catch (e) {
+        alert('Server error');
+      }
+    };
+
+    function loadAssignments() {
+      fetch('/api/data')
+        .then(res => res.json())
+        .then(data => {
+          assignments = data.assignments || [];
+          allSubmissions = data.submissions || [];
+          renderAssignments();
+
+          if (currentUser && currentUser.role === 'teacher') {
+            renderStudents(data);
+            updateAssignmentCount();
+            initResultsView();
+            const filterTeacher = document.getElementById('assignmentTypeFilter');
+            if (filterTeacher && !filterTeacher._initialized) {
+              filterTeacher._initialized = true;
+              filterTeacher.addEventListener('change', renderAssignments);
+            }
+          }
+
+          if (currentUser && currentUser.role === 'student') {
+            const filterStudent = document.getElementById('assignmentTypeFilterStudent');
+            if (filterStudent && !filterStudent._initialized) {
+              filterStudent._initialized = true;
+              filterStudent.addEventListener('change', renderAssignments);
+            }
+            renderStudentResults();
+          }
+        })
+        .catch(err => {
+          console.error('Ошибка загрузки /api/data', err);
+          alert('Не удалось загрузить данные с сервера');
+        });
+    }
+
+    function renderAssignments() {
+      const t = i18n[currentLang];
+      const filterTeacher = document.getElementById('assignmentTypeFilter');
+      const filterStudent = document.getElementById('assignmentTypeFilterStudent');
+      const typeFilter = currentUser && currentUser.role === 'teacher'
+        ? (filterTeacher ? filterTeacher.value : '')
+        : (filterStudent ? filterStudent.value : '');
+
+      let myAssignments = currentUser && currentUser.role === 'teacher'
+        ? assignments.filter(a => a.teacher === currentUser.username)
+        : assignments;
+
+      if (typeFilter) {
+        myAssignments = myAssignments.filter(a => String(a.type) === String(typeFilter));
+      }
+
+      const container = currentUser && currentUser.role === 'teacher'
+        ? document.getElementById('assignments-list')
+        : document.getElementById('student-assignments');
+
+      if (!container) return;
+
+      if (myAssignments.length === 0) {
+        container.innerHTML = `<p>${t.noAssignments}</p>`;
+        return;
+      }
+
+      container.innerHTML = myAssignments.map(a => `
+        <div class="assignment">
+          <h3>${a.title}</h3>
+          <p><b>${t.assignmentType} </b>${typeLabel(a.type)}</p>
+          <p><b>Баллы:</b> ${a.points || '-'}</p>
+          <p><b>${t.studentWord}:</b> ${a.teacher || '-'}</p>
+          <p><b>Дата:</b> ${a.createdAt ? new Date(a.createdAt).toLocaleDateString(currentLang === 'ru' ? 'ru-RU' : 'en-US') : '-'}</p>
+          ${
+            currentUser && currentUser.role === 'student'
+              ? `<button onclick="openAssignment('${a.id}')">${t.btnOpenAssignment}</button>`
+              : `
+                <p><b>Студентов выполнило:</b> ${(a.students && a.students.length) || 0}</p>
+                <button onclick="deleteAssignment('${a.id}')">${t.btnDeleteAssignment}</button>
+              `
+          }
+        </div>
+      `).join('');
+    }
+
+    function deleteAssignment(id) {
+      const t = i18n[currentLang];
+      if (!confirm(t.assignmentDeletedConfirm)) return;
+
+      fetch('/api/data')
+        .then(res => res.json())
+        .then(data => {
+          const assignmentsNew = (data.assignments || []).filter(a => String(a.id) !== String(id));
+          const submissionsNew = (data.submissions || []).filter(s => String(s.assignmentId) !== String(id));
+
+          return fetch('/api/data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assignments: assignmentsNew, submissions: submissionsNew })
+          });
+        })
+        .then(() => {
+          loadAssignments();
+        })
+        .catch(err => {
+          console.error('Ошибка при удалении задания', err);
+          alert(i18n[currentLang].assignmentDeleteError);
+        });
+    }
+
+    function renderStudents(data) {
+      const t = i18n[currentLang];
+      const table = document.getElementById('students-table');
+      const submissions = data.submissions || [];
+      if (submissions.length === 0) {
+        table.innerHTML = `<p>${t.noStudentAttempts}</p>`;
+        return;
+      }
+
+      const studentsMap = {};
+      submissions.forEach(s => {
+        const key = s.student || s.studentName || '—';
+        if (!studentsMap[key]) {
+          studentsMap[key] = {
+            name: key,
+            totalScore: 0,
+            attempts: 0,
+            totalTime: 0,
+            assignments: []
+          };
+        }
+        const scoreVal = s.autoScore?.total ?? s.score ?? 0;
+        studentsMap[key].totalScore += scoreVal;
+        studentsMap[key].attempts += 1;
+        studentsMap[key].totalTime += s.timeSeconds || 0;
+        if (s.assignmentTitle) {
+          studentsMap[key].assignments.push(s.assignmentTitle);
+        }
+      });
+
+      table.innerHTML =
+        `<table>
+          <tr>
+            <th>${t.studentsTableStudent}</th>
+            <th>${t.studentsTableTotalScore}</th>
+            <th>${t.studentsTableAttempts}</th>
+            <th>${t.resultsTableTime}</th>
+            <th>${t.studentsTableAssignments}</th>
+          </tr>
+          ${
+            Object.values(studentsMap).map(s => `
+              <tr>
+                <td>${s.name}</td>
+                <td>${s.totalScore}</td>
+                <td>${s.attempts}</td>
+                <td>${formatDuration(s.totalTime)}</td>
+                <td>${s.assignments.length}</td>
+              </tr>
+            `).join('')
+          }
+        </table>`;
+    }
+
+    function updateAssignmentCount() {
+      const myCount = assignments.filter(a => a.teacher === (currentUser && currentUser.username)).length;
+      const el = document.getElementById('assignment-count');
+      if (el) el.textContent = myCount;
+    }
+
+    // ---------- ПРОХОЖДЕНИЕ задания ----------
+    function openAssignment(id) {
+      const t = i18n[currentLang];
+      const assignment = assignments.find(a => String(a.id) === String(id));
+      if (!assignment) {
+        alert(t.assignmentNotFound);
+        return;
+      }
+
+      const container = document.getElementById('student-test-container');
+      if (!container) return;
+
+      const pages = assignment.pages || [];
+      if (!pages.length) {
+        container.innerHTML = `<p>${t.noQuestionsAssignment}</p>`;
+        return;
+      }
+
+      let html = `
+        <h2>${assignment.title}</h2>
+        <p><b>${t.assignmentType} </b>${typeLabel(assignment.type)}</p>
+      `;
+
+      pages.forEach((page, pageIndex) => {
+        html += `<h3>${page.title || (t.pageDefaultTitle + ' ' + (pageIndex + 1))}</h3>`;
+        (page.questions || []).forEach((q, qIndex) => {
+          const qId = `q_${pageIndex}_${qIndex}`;
+          html += `<div class="question-item">
+            <div class="question-header">
+              <span>Q ${pageIndex + 1}.${qIndex + 1}</span>
+              <span class="small">${t.questionType}: ${
+                q.type === 'single' ? t.qTypeSingle :
+                q.type === 'multi' ? t.qTypeMulti :
+                q.type === 'scale' ? t.qTypeScale :
+                q.type === 'open' ? t.qTypeOpen : ''
+              }</span>
+            </div>
+            <div>${q.text || ''}</div>
+          `;
+
+          // Медиа: dataURL (или обычный URL)
+          if (q.mediaUrl) {
+            const url = q.mediaUrl.trim();
+            const isImage = url.startsWith('data:image') || /\.(png|jpe?g|gif|webp|svg)$/i.test(url);
+            const isYouTube = !isImage && /youtube\.com\/watch\?v=|youtu\.be\//i.test(url);
+
+            if (isImage) {
+              html += `<div class="media-preview"><img src="${url}" /></div>`;
+            } else if (isYouTube) {
+              let videoId = '';
+              const ytMatch1 = url.match(/v=([^&]+)/);
+              const ytMatch2 = url.match(/youtu\.be\/([^?]+)/);
+              if (ytMatch1) videoId = ytMatch1[1];
+              if (ytMatch2) videoId = ytMatch2[1];
+              if (videoId) {
+                html += `
+                  <div style="margin-top:6px;">
+                    <iframe width="560" height="315"
+                      src="https://www.youtube.com/embed/${videoId}"
+                      frameborder="0"
+                      allowfullscreen>
+                    </iframe>
+                  </div>`;
+              } else {
+                html += `<div style="margin-top:6px;"><a href="${url}" target="_blank">${url}</a></div>`;
+              }
+            } else {
+              html += `<div style="margin-top:6px;"><a href="${url}" target="_blank">${url}</a></div>`;
+            }
+          }
+
+          if (q.type === 'single') {
+            (q.options || []).forEach((opt, optIndex) => {
+              const inputId = `${qId}_opt_${optIndex}`;
+              html += `
+                <div class="option-row">
+                  <input type="radio" name="${qId}" id="${inputId}" value="${optIndex}" />
+                  <label for="${inputId}">${opt.text}</label>
+                </div>`;
+            });
+          } else if (q.type === 'multi') {
+            (q.options || []).forEach((opt, optIndex) => {
+              const inputId = `${qId}_opt_${optIndex}`;
+              html += `
+                <div class="option-row">
+                  <input type="checkbox" name="${qId}" id="${inputId}" value="${optIndex}" />
+                  <label for="${inputId}">${opt.text}</label>
+                </div>`;
+            });
+          } else if (q.type === 'scale') {
+            html += `<div class="option-row small">1–5</div>`;
+            html += `<select id="${qId}_scale">
+              <option value="">—</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>`;
+          } else if (q.type === 'open') {
+            html += `<textarea id="${qId}_open" placeholder="Твой ответ / Your answer"></textarea>`;
+          }
+
+          html += `</div>`;
+        });
+      });
+
+      html += `<button onclick="submitAssignment('${assignment.id}')">${t.btnSubmitAssignment}</button>`;
+      container.innerHTML = html;
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      // Запрет вставки/перетаскивания текста студентом
+      const textareas = container.querySelectorAll('textarea');
+      textareas.forEach(ta => {
+        ta.addEventListener('paste', e => e.preventDefault());
+        ta.addEventListener('drop', e => e.preventDefault());
+      });
+
+      attemptStartTime = Date.now();
+    }
+
+    async function submitAssignment(assignmentId) {
+      const t = i18n[currentLang];
+      const assignment = assignments.find(a => String(a.id) === String(assignmentId));
+      if (!assignment) {
+        alert(t.assignmentNotFound);
+        return;
+      }
+      if (!currentUser || currentUser.role !== 'student') {
+        alert(t.mustLoginFirst);
+        return;
+      }
+
+      const pages = assignment.pages || [];
+      let totalScore = 0;
+      let maxTotalScore = 0;
+      const answersByQuestion = [];
+
+      pages.forEach((page, pageIndex) => {
+        (page.questions || []).forEach((q, qIndex) => {
+          const qId = `q_${pageIndex}_${qIndex}`;
+          const maxScore = q.maxScore || 1;
+          maxTotalScore += maxScore;
+
+          let questionScore = 0;
+          let studentAnswer = null;
+
+          if (q.type === 'single') {
+            const selected = document.querySelector(`input[name="${qId}"]:checked`);
+            const correctIndexes = (q.options || []).map((opt, idx) => opt.isCorrect ? idx : null).filter(i => i !== null);
+            const isCorrect = selected && correctIndexes.length === 1 && Number(selected.value) === correctIndexes[0];
+            if (isCorrect) questionScore = maxScore;
+            studentAnswer = selected ? Number(selected.value) : null;
+          } else if (q.type === 'multi') {
+            const selectedNodes = document.querySelectorAll(`input[name="${qId}"]:checked`);
+            const selected = Array.from(selectedNodes).map(n => Number(n.value));
+            const correctIndexes = (q.options || []).map((opt, idx) => opt.isCorrect ? idx : null).filter(i => i !== null);
+            const selectedSet = new Set(selected);
+            const correctSet = new Set(correctIndexes);
+            const allCorrectChosen = correctIndexes.length > 0 && correctIndexes.every(idx => selectedSet.has(idx));
+            const noExtra = selected.every(idx => correctSet.has(idx));
+            if (allCorrectChosen && noExtra) questionScore = maxScore;
+            studentAnswer = selected;
+          } else if (q.type === 'scale') {
+            const sel = document.getElementById(`${qId}_scale`);
+            const val = sel ? Number(sel.value) : 0;
+            if (val >= 1 && val <= 5) {
+              questionScore = val;
+            }
+            maxTotalScore += 0;
+            studentAnswer = val || null;
+          } else if (q.type === 'open') {
+            const ta = document.getElementById(`${qId}_open`);
+            const val = ta ? ta.value.trim() : '';
+            questionScore = 0;
+            studentAnswer = val;
+          }
+
+          totalScore += questionScore;
+          answersByQuestion.push({
+            questionId: q.id,
+            questionText: q.text,
+            type: q.type,
+            studentAnswer,
+            maxScore,
+            questionScore,
+            options: q.options || []
+          });
+        });
+      });
+
+      const endTime = Date.now();
+      const timeSeconds = attemptStartTime ? Math.round((endTime - attemptStartTime) / 1000) : 0;
+      attemptStartTime = null;
+
+      const submission = {
+        student: currentUser.username,
+        assignmentId: assignment.id,
+        assignmentTitle: assignment.title,
+        score: totalScore,
+        maxScore: maxTotalScore,
+        autoScore: {
+          total: totalScore,
+          maxTotal: maxTotalScore,
+          questions: answersByQuestion
+        },
+        attempts: 1,
+        timeSeconds,
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        const resData = await fetch('/api/save-submission', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submission)
+        }).then(r => r.json());
+
+        if (resData.error) {
+          alert(resData.message || t.assignmentSaveError);
+          return;
+        }
+
+        alert(`${t.assignmentSubmitted} ${totalScore}/${maxTotalScore}\n${t.timeShort}: ${formatDuration(timeSeconds)}`);
+        loadAssignments();
+        renderStudentResults();
+      } catch (e) {
+        console.error('Ошибка при сохранении попытки', e);
+        alert(t.assignmentSaveError);
+      }
+    }
+
+    function renderStudentResults() {
+      const t = i18n[currentLang];
+      const container = document.getElementById('student-results');
+      if (!container || !currentUser) return;
+
+      const mySubs = (allSubmissions || []).filter(s => (s.student || s.studentName) === currentUser.username);
+      if (!mySubs.length) {
+        container.innerHTML = `<p>${t.noStudentResults}</p>`;
+        return;
+      }
+
+      let html = `<table>
+        <tr>
+          <th>${t.myResultsTableDate}</th>
+          <th>${t.myResultsTableTitle}</th>
+          <th>${t.myResultsTableType}</th>
+          <th>${t.myResultsTableScore}</th>
+          <th>${t.resultsTableTime}</th>
+        </tr>`;
+
+      mySubs
+        .slice()
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        .forEach(s => {
+          const ass = assignments.find(a => String(a.id) === String(s.assignmentId));
+          const title = ass?.title || s.assignmentTitle || s.assignmentId;
+          const typeLabelStr = ass ? typeLabel(ass.type) : '';
+          const total = s.autoScore?.total ?? s.score ?? 0;
+          const max = s.autoScore?.maxTotal ?? s.maxScore ?? '';
+          const dateStr = s.timestamp
+            ? new Date(s.timestamp).toLocaleString(currentLang === 'ru' ? 'ru-RU' : 'en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+              })
+            : '-';
+          const timeStr = formatDuration(s.timeSeconds || 0);
+          html += `<tr>
+            <td>${dateStr}</td>
+            <td>${title}</td>
+            <td>${typeLabelStr}</td>
+            <td>${total}${max ? '/' + max : ''}</td>
+            <td>${timeStr}</td>
+          </tr>`;
+        });
+      html += '</table>';
+      container.innerHTML = html;
+    }
+
+    function loadChat() {
+      fetch('/api/data')
+        .then(res => res.json())
+        .then(data => {
+          const chat = data.chat || [];
+          const chatContainer = document.getElementById('chat-messages');
+          chatContainer.innerHTML = chat.map(msg => `
+            <div class="message"><b>${msg.username}:</b> ${msg.text}</div>
+          `).join('');
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+        });
+    }
+
+    socket.on('receive-chat', () => {
+      loadChat();
+    });
+
+    function sendChat() {
+      const text = document.getElementById('chat-input').value.trim();
+      if (!text) {
+        alert(currentLang === 'ru' ? 'Напиши сообщение!' : 'Type a message!');
+        return;
+      }
+
+      socket.emit('send-chat', {
+        username: currentUser ? currentUser.username : 'Anon',
+        text,
+        timestamp: new Date().toISOString()
+      });
+      document.getElementById('chat-input').value = '';
+    }
+
+    // ---------- КОНСТРУКТОР ЗАДАНИЯ ----------
+    function createEmptyAssignment() {
+      return {
+        id: 'a_' + Date.now(),
+        title: '',
+        meta: '',
+        type: 'test',
+        pages: [],
+        teacher: currentUser ? currentUser.username : null,
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    function initTeacherConstructor() {
+      currentAssignment = createEmptyAssignment();
+      const titleInput = document.getElementById('assignmentTitle');
+      const typeSelect = document.getElementById('assignmentType');
+      const addPageBtn = document.getElementById('addPageBtn');
+      const saveBtn = document.getElementById('saveAssignmentBtn');
+      if (!titleInput || !typeSelect || !addPageBtn || !saveBtn) return;
+
+      titleInput.value = currentAssignment.title;
+      typeSelect.value = currentAssignment.type;
+
+      addPageBtn.onclick = addPage;
+      saveBtn.onclick = saveAssignment;
+
+      renderPagesList();
+      renderCurrentPageEditor();
+      initResultsView();
+    }
+
+    function addPage() {
+      const t = i18n[currentLang];
+      const page = {
+        id: 'p_' + Date.now(),
+        title: t.pageDefaultTitle + ' ' + (currentAssignment.pages.length + 1),
+        questions: []
+      };
+      currentAssignment.pages.push(page);
+      currentPageId = page.id;
+      renderPagesList();
+      renderCurrentPageEditor();
+    }
+
+    function renderPagesList() {
+      const container = document.getElementById('pagesList');
+      if (!container || !currentAssignment) return;
+      container.innerHTML = '';
+      currentAssignment.pages.forEach(page => {
+        const chip = document.createElement('button');
+        chip.className = 'page-chip' + (page.id === currentPageId ? ' active' : '');
+        chip.textContent = page.title;
+        chip.onclick = () => {
+          currentPageId = page.id;
+          renderPagesList();
+          renderCurrentPageEditor();
+        };
+        container.appendChild(chip);
+      });
+    }
+
+    function renderCurrentPageEditor() {
+      const t = i18n[currentLang];
+      const editor = document.getElementById('currentPageEditor');
+      if (!editor || !currentAssignment) return;
+      editor.innerHTML = '';
+
+      const page = currentAssignment.pages.find(p => p.id === currentPageId);
+      if (!page) {
+        editor.innerHTML = `<p class="small">${t.noQuestionsPage}</p>`;
+        return;
+      }
+
+      const titleLabel = document.createElement('label');
+      titleLabel.textContent = t.assignmentName;
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.value = page.title;
+      titleInput.oninput = () => {
+        page.title = titleInput.value;
+        renderPagesList();
+      };
+      editor.appendChild(titleLabel);
+      editor.appendChild(titleInput);
+
+      page.questions.forEach(q => {
+        const block = renderQuestionEditor(page, q);
+        editor.appendChild(block);
+      });
+
+      const addQBtn = document.createElement('button');
+      addQBtn.className = 'btn';
+      addQBtn.textContent = t.btnAddQuestion;
+      addQBtn.onclick = () => {
+        addQuestionToPage(page);
+        renderCurrentPageEditor();
+      };
+      editor.appendChild(addQBtn);
+    }
+
+    function addQuestionToPage(page) {
+      const q = {
+        id: 'q_' + Date.now(),
+        type: 'single',
+        text: 'Новый вопрос',
+        maxScore: 1,
+        weight: 1,
+        options: [
+          { text: 'Вариант 1', isCorrect: true },
+          { text: 'Вариант 2', isCorrect: false }
+        ],
+        autoScore: true,
+        mediaUrl: '' // dataURL или внешний URL
+      };
+      page.questions.push(q);
+    }
+
+    // drag-and-drop обработка файла → dataURL
+    function setupMediaDropArea(dropEl, previewEl, q) {
+      const t = i18n[currentLang];
+
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropEl.addEventListener(eventName, preventDefaults);
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropEl.addEventListener(eventName, () => dropEl.classList.add('dragover'));
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropEl.addEventListener(eventName, () => dropEl.classList.remove('dragover'));
+      });
+
+      function handleFiles(files) {
+        const file = files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          alert(currentLang === 'ru'
+            ? 'Можно перетаскивать только изображения'
+            : 'Only image files are allowed');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = e => {
+          q.mediaUrl = e.target.result; // dataURL
+          renderMediaPreview(previewEl, q);
+        };
+        reader.readAsDataURL(file); // превращаем в dataURL [web:225]
+      }
+
+      dropEl.addEventListener('drop', e => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length) {
+          handleFiles(dt.files);
+        }
+      });
+
+      // Кнопка выбора файла по клику
+      dropEl.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = ev => {
+          if (ev.target.files && ev.target.files.length) {
+            handleFiles(ev.target.files);
+          }
+        };
+        input.click();
+      });
+    }
+
+    function renderMediaPreview(previewEl, q) {
+      previewEl.innerHTML = '';
+      if (!q.mediaUrl) return;
+      const img = document.createElement('img');
+      img.src = q.mediaUrl;
+      previewEl.appendChild(img);
+    }
+
+    function renderQuestionEditor(page, q) {
+      const t = i18n[currentLang];
+      const wrapper = document.createElement('div');
+      wrapper.className = 'question-item';
+
+      const header = document.createElement('div');
+      header.className = 'question-header';
+      header.innerHTML = `<span>Q: ${q.id}</span>`;
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'btn';
+      removeBtn.textContent = t.btnDelete;
+      removeBtn.onclick = () => {
+        page.questions = page.questions.filter(x => x.id !== q.id);
+        renderCurrentPageEditor();
+      };
+      header.appendChild(removeBtn);
+      wrapper.appendChild(header);
+
+      const labelText = document.createElement('label');
+      labelText.textContent = t.questionText;
+      const inputText = document.createElement('textarea');
+      inputText.value = q.text || '';
+      inputText.oninput = () => { q.text = inputText.value; };
+      wrapper.appendChild(labelText);
+      wrapper.appendChild(inputText);
+
+      // Зона drag-and-drop для медиа
+      const mediaDrop = document.createElement('div');
+      mediaDrop.className = 'media-drop small';
+      mediaDrop.textContent = currentLang === 'ru'
+        ? 'Перетащи сюда картинку или кликни, чтобы выбрать файл'
+        : 'Drag an image here or click to choose a file';
+
+      const mediaPreview = document.createElement('div');
+      mediaPreview.className = 'media-preview';
+
+      setupMediaDropArea(mediaDrop, mediaPreview, q);
+      renderMediaPreview(mediaPreview, q);
+
+      wrapper.appendChild(mediaDrop);
+      wrapper.appendChild(mediaPreview);
+
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const colType = document.createElement('div');
+      colType.className = 'col';
+      const labelType = document.createElement('label');
+      labelType.textContent = t.questionType;
+      const selectType = document.createElement('select');
+      ['single', 'multi', 'scale', 'open'].forEach(typeVal => {
+        const opt = document.createElement('option');
+        opt.value = typeVal;
+        opt.textContent = {
+          single: t.qTypeSingle,
+          multi: t.qTypeMulti,
+          scale: t.qTypeScale,
+          open: t.qTypeOpen
+        }[typeVal];
+        if (q.type === typeVal) opt.selected = true;
+        selectType.appendChild(opt);
+      });
+      selectType.onchange = () => {
+        q.type = selectType.value;
+        if (q.type === 'scale') {
+          q.maxScore = 5;
+          q.options = [];
+          q.autoScore = true;
+        } else if (q.type === 'open') {
+          q.options = [];
+          q.autoScore = false;
+        } else {
+          if (!q.options || q.options.length === 0) {
+            q.options = [
+              { text: 'Вариант 1', isCorrect: true },
+              { text: 'Вариант 2', isCorrect: false }
+            ];
+          }
+          q.autoScore = true;
+        }
+        renderCurrentPageEditor();
+      };
+      colType.appendChild(labelType);
+      colType.appendChild(selectType);
+
+      const colScore = document.createElement('div');
+      colScore.className = 'col';
+      const labelScore = document.createElement('label');
+      labelScore.textContent = t.questionMaxScore;
+      const inputScore = document.createElement('input');
+      inputScore.type = 'number';
+      inputScore.min = '1';
+      inputScore.value = q.maxScore || 1;
+      inputScore.oninput = () => { q.maxScore = Number(inputScore.value) || 1; };
+      colScore.appendChild(labelScore);
+      colScore.appendChild(inputScore);
+
+      const colWeight = document.createElement('div');
+      colWeight.className = 'col';
+      const labelWeight = document.createElement('label');
+      labelWeight.textContent = t.questionWeight;
+      const inputWeight = document.createElement('input');
+      inputWeight.type = 'number';
+      inputWeight.min = '1';
+      inputWeight.value = q.weight || 1;
+      inputWeight.oninput = () => { q.weight = Number(inputWeight.value) || 1; };
+      colWeight.appendChild(labelWeight);
+      colWeight.appendChild(inputWeight);
+
+      row.appendChild(colType);
+      row.appendChild(colScore);
+      row.appendChild(colWeight);
+      wrapper.appendChild(row);
+
+      if (q.type === 'single' || q.type === 'multi') {
+        const optionsLabel = document.createElement('div');
+        optionsLabel.className = 'small';
+        optionsLabel.textContent = t.optionsLabel;
+        wrapper.appendChild(optionsLabel);
+
+        q.options.forEach((opt, idx) => {
+          const optRow = document.createElement('div');
+          optRow.className = 'option-row';
+
+          const inputOptText = document.createElement('input');
+          inputOptText.type = 'text';
+          inputOptText.value = opt.text;
+          inputOptText.oninput = () => { opt.text = inputOptText.value; };
+
+          const chkCorrect = document.createElement('input');
+          chkCorrect.type = 'checkbox';
+          chkCorrect.checked = !!opt.isCorrect;
+          chkCorrect.onchange = () => { opt.isCorrect = chkCorrect.checked; };
+
+          const labelChk = document.createElement('span');
+          labelChk.className = 'small';
+          labelChk.textContent = t.optionCorrectShort;
+
+          const btnDelOpt = document.createElement('button');
+          btnDelOpt.className = 'btn';
+          btnDelOpt.textContent = 'X';
+          btnDelOpt.onclick = () => {
+            q.options.splice(idx, 1);
+            renderCurrentPageEditor();
+          };
+
+          optRow.appendChild(inputOptText);
+          optRow.appendChild(chkCorrect);
+          optRow.appendChild(labelChk);
+          optRow.appendChild(btnDelOpt);
+
+          wrapper.appendChild(optRow);
+        });
+
+        const addOptBtn = document.createElement('button');
+        addOptBtn.className = 'btn';
+        addOptBtn.textContent = t.btnAddOption;
+        addOptBtn.onclick = () => {
+          q.options.push({ text: 'Новый вариант', isCorrect: false });
+          renderCurrentPageEditor();
+        };
+        wrapper.appendChild(addOptBtn);
+      }
+
+      if (q.type === 'scale') {
+        const scaleInfo = document.createElement('div');
+        scaleInfo.className = 'small';
+        scaleInfo.textContent = t.scaleInfo;
+        wrapper.appendChild(scaleInfo);
+      }
+
+      if (q.type === 'open') {
+        const openInfo = document.createElement('div');
+        openInfo.className = 'small';
+        openInfo.textContent = t.openInfo;
+        wrapper.appendChild(openInfo);
+      }
+
+      return wrapper;
+    }
+
+    async function saveAssignment() {
+      const t = i18n[currentLang];
+      if (!currentAssignment) currentAssignment = createEmptyAssignment();
+
+      const titleEl = document.getElementById('assignmentTitle');
+      const typeEl = document.getElementById('assignmentType');
+
+      currentAssignment.title = (titleEl?.value || '').trim() || 'Без названия';
+      currentAssignment.type = typeEl ? typeEl.value : 'test';
+      currentAssignment.meta = '';
+      if (currentUser) {
+        currentAssignment.teacher = currentUser.username;
+      }
+
+      let totalPoints = 0;
+      (currentAssignment.pages || []).forEach(p => {
+        (p.questions || []).forEach(q => {
+          const maxScore = q.maxScore || 1;
+          totalPoints += maxScore;
+        });
+      });
+      currentAssignment.points = totalPoints;
+
+      try {
+        const res = await fetch('/api/save-assignment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentAssignment)
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          alert(data.message || t.assignmentSaveError);
+          return;
+        }
+        alert(t.assignmentSaved);
+        currentAssignment = createEmptyAssignment();
+        currentPageId = null;
+        document.getElementById('assignmentTitle').value = '';
+        document.getElementById('assignmentType').value = 'test';
+        renderPagesList();
+        renderCurrentPageEditor();
+        loadAssignments();
+        initResultsView();
+      } catch (e) {
+        console.error('Ошибка сохранения задания', e);
+        alert(t.assignmentSaveError);
+      }
+    }
+
+    // --------- Результаты для препода ----------
+    function initResultsView() {
+      const selectAssignment = document.getElementById('resultsAssignmentFilter');
+      const selectType = document.getElementById('resultsTypeFilter');
+      if (!selectAssignment || !selectType) return;
+
+      fetch('/api/data')
+        .then(res => res.json())
+        .then(data => {
+          const assignmentsDb = data.assignments || [];
+          const attempts = data.submissions || [];
+          const connectionEvents = data.connectionEvents || [];
+
+          selectAssignment.innerHTML = '';
+          const optAll = document.createElement('option');
+          optAll.value = '';
+          optAll.textContent = i18n[currentLang].filterAll;
+          selectAssignment.appendChild(optAll);
+
+          assignmentsDb.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a.id;
+            opt.textContent = a.title;
+            selectAssignment.appendChild(opt);
+          });
+
+          const rerender = () => {
+            renderResultsTable(selectAssignment.value, selectType.value, assignmentsDb, attempts, connectionEvents);
+          };
+
+          selectAssignment.onchange = rerender;
+          selectType.onchange = rerender;
+          rerender();
+        });
+    }
+
+    function renderResultsTable(filterAssignmentId, filterType, assignmentsArr, attempts, connectionEvents) {
+      const t = i18n[currentLang];
+      const container = document.getElementById('resultsContainer');
+      if (!container) return;
+
+      let filtered = attempts.slice();
+
+      if (filterAssignmentId) {
+        filtered = filtered.filter(a => String(a.assignmentId) === String(filterAssignmentId));
+      }
+
+      if (filterType) {
+        filtered = filtered.filter(attempt => {
+          const ass = assignmentsArr.find(x => String(x.id) === String(attempt.assignmentId));
+          return ass && String(ass.type) === String(filterType);
+        });
+      }
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="small">${t.noFilteredResults}</div>`;
+        return;
+      }
+
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      thead.innerHTML = `
+        <tr>
+          <th>${t.resultsTableDate}</th>
+          <th>${t.resultsTableAssignment}</th>
+          <th>${t.resultsTableType}</th>
+          <th>${t.resultsTableStudent}</th>
+          <th>${t.resultsTableScore}</th>
+          <th>${t.resultsTableTime}</th>
+          <th>▶</th>
+        </tr>
+      `;
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+
+      filtered
+        .slice()
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        .forEach(attempt => {
+          const tr = document.createElement('tr');
+
+          const dateStr = attempt.timestamp
+            ? new Date(attempt.timestamp).toLocaleString(currentLang === 'ru' ? 'ru-RU' : 'en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+              })
+            : '-';
+
+          const tdDate = document.createElement('td');
+          tdDate.textContent = dateStr;
+
+          const ass = assignmentsArr.find(x => String(x.id) === String(attempt.assignmentId));
+          const tdAssignment = document.createElement('td');
+          tdAssignment.textContent = ass?.title || attempt.assignmentTitle || attempt.assignmentId;
+
+          const tdType = document.createElement('td');
+          tdType.textContent = ass ? typeLabel(ass.type) : '';
+
+          const tdName = document.createElement('td');
+          tdName.textContent = attempt.studentName || attempt.student || '-';
+
+          const tdScore = document.createElement('td');
+          if (attempt.autoScore) {
+            const total = attempt.autoScore.total ?? 0;
+            const maxTotal = attempt.autoScore.maxTotal ?? 0;
+            tdScore.textContent = `${total} / ${maxTotal}`;
+          } else if (typeof attempt.score === 'number' && typeof attempt.maxScore === 'number') {
+            tdScore.textContent = `${attempt.score} / ${attempt.maxScore}`;
+          } else if (typeof attempt.score === 'number') {
+            tdScore.textContent = `${attempt.score}`;
+          } else {
+            tdScore.textContent = '-';
+          }
+
+          const tdTime = document.createElement('td');
+          tdTime.textContent = formatDuration(attempt.timeSeconds || 0);
+
+          const tdDetails = document.createElement('td');
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = t.answersDetailsSummary;
+          details.appendChild(summary);
+
+          const qList = document.createElement('div');
+          const questions = attempt.autoScore?.questions || [];
+          if (!questions.length) {
+            qList.innerHTML = '<div class="small">Нет подробных данных по ответам.</div>';
+          } else {
+            questions.forEach((q, idx) => {
+              const qDiv = document.createElement('div');
+              qDiv.className = 'small';
+              const opts = q.options || [];
+              let studentText = '';
+
+              if (q.type === 'single' || q.type === 'multi') {
+                const correctIdxs = opts.map((opt, i) => opt.isCorrect ? i : null).filter(i => i !== null);
+                const studentIdxs = Array.isArray(q.studentAnswer) ? q.studentAnswer
+                  : (q.studentAnswer !== null && q.studentAnswer !== undefined ? [q.studentAnswer] : []);
+                const correctTexts = correctIdxs.map(i => opts[i]?.text).filter(Boolean).join(', ');
+                const chosenTexts = studentIdxs.map(i => opts[i]?.text).filter(Boolean).join(', ');
+                studentText = `Выбрал: [${chosenTexts}] | Правильно: [${correctTexts}]`;
+              } else if (q.type === 'scale') {
+                studentText = `Оценка: ${q.studentAnswer}`;
+              } else if (q.type === 'open') {
+                studentText = `Ответ: ${q.studentAnswer || ''}`;
+              }
+
+              qDiv.textContent = `${idx + 1}. ${q.questionText} (${q.questionScore}/${q.maxScore}) — ${studentText}`;
+              qList.appendChild(qDiv);
+            });
+          }
+
+          const startTime = attempt.timestamp
+            ? new Date(new Date(attempt.timestamp).getTime() - (attempt.timeSeconds || 0) * 1000)
+            : null;
+          const endTime = attempt.timestamp ? new Date(attempt.timestamp) : null;
+
+          if (startTime && endTime && Array.isArray(connectionEvents) && connectionEvents.length) {
+            const connBlock = document.createElement('div');
+            connBlock.className = 'small';
+            connBlock.style.marginTop = '6px';
+
+            const userEvents = connectionEvents.filter(ev =>
+              (ev.username === (attempt.student || attempt.studentName)) &&
+              ev.timestamp &&
+              new Date(ev.timestamp) >= startTime &&
+              new Date(ev.timestamp) <= endTime
+            );
+
+            if (userEvents.length) {
+              connBlock.innerHTML = '<b>События связи:</b><br>' + userEvents
+                .map(ev => {
+                  const dt = new Date(ev.timestamp).toLocaleString(
+                    currentLang === 'ru' ? 'ru-RU' : 'en-US',
+                    {
+                      hour: '2-digit', minute: '2-digit', second: '2-digit',
+                      year: 'numeric', month: '2-digit', day: '2-digit'
+                    }
+                  );
+                  return `${dt} — ${ev.event === 'disconnect' ? 'соединение потеряно' : 'соединение восстановлено'}`;
+                })
+                .join('<br>');
+            } else {
+              connBlock.textContent = 'Событий связи в период прохождения нет.';
+            }
+
+            qList.appendChild(connBlock);
+          }
+
+          details.appendChild(qList);
+          tdDetails.appendChild(details);
+
+          tr.appendChild(tdDate);
+          tr.appendChild(tdAssignment);
+          tr.appendChild(tdType);
+          tr.appendChild(tdName);
+          tr.appendChild(tdScore);
+          tr.appendChild(tdTime);
+          tr.appendChild(tdDetails);
+
+          tbody.appendChild(tr);
+        });
+
+      table.appendChild(tbody);
+      container.innerHTML = '';
+      container.appendChild(table);
+    }
+
+    window.onload = () => {
+      applyLang();
+    };
+  </script>
+</body>
+</html>
